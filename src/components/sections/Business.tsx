@@ -11,7 +11,7 @@ import {
 import { useReducedMotion } from "framer-motion";
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { BUSINESS_DETAILS, OPERATING_DIVISIONS } from "@/lib/constants";
+import { BUSINESS_DETAILS, BUSINESS_PATTERNS, OPERATING_DIVISIONS } from "@/lib/constants";
 import { useRevealOnce } from "@/lib/hooks";
 
 const HEADING_LINES = [
@@ -21,20 +21,6 @@ const HEADING_LINES = [
 
 const COUNT = OPERATING_DIVISIONS.length;
 const LAST = COUNT - 1;
-
-// One material per plate, in OPERATING_DIVISIONS order. Each is a drafting
-// convention for its trade (see `.biz-pattern-*` in globals.css). Written out
-// in full, not built from a template string, so Tailwind's content scan keeps
-// the classes.
-const PATTERN_CLASSES = [
-  "biz-pattern-wind",
-  "biz-pattern-plantation",
-  "biz-pattern-construction",
-  "biz-pattern-estate",
-  "biz-pattern-hotels",
-  "biz-pattern-textiles",
-  "biz-pattern-steels",
-] as const;
 
 // Height of a plate's text block (description and CTA), and of the same block
 // when it also carries product chips. Fixed, so the division name can travel
@@ -193,7 +179,7 @@ export function Business() {
                     }}
                     className="biz-plate"
                   >
-                    <div aria-hidden="true" className={`biz-material ${PATTERN_CLASSES[index]}`} />
+                    <div aria-hidden="true" className={`biz-material ${BUSINESS_PATTERNS[index]}`} />
                     <div aria-hidden="true" className="biz-wash" />
 
                     <span aria-hidden="true" className="biz-index">

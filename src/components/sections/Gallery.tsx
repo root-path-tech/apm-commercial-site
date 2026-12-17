@@ -22,12 +22,14 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { GALLERY_ITEMS } from "@/lib/constants";
 import { useRevealOnce } from "@/lib/hooks";
 
-const HEADING_LINES = [
+export type GalleryItem = { readonly category: string; readonly caption: string; readonly src: string };
+export type GalleryHeadingLine = { readonly text: string; readonly accent: boolean };
+
+const DEFAULT_HEADING: readonly GalleryHeadingLine[] = [
   { text: "Our", accent: false },
   { text: "Gallery", accent: true },
-] as const;
-
-const COUNT = GALLERY_ITEMS.length;
+];
+const DEFAULT_DESCRIPTION = "A glimpse into our cross-industry footprint, assets, and infrastructure.";
 
 // Reveal choreography reuses the `.about-*` classes in globals.css; each
 // element reads its stagger position from `--i`.
@@ -43,9 +45,16 @@ const slot = (index: number) => ({ "--i": index }) as CSSProperties;
  * different ways of moving one number.
  */
 
-// Shortest signed distance on the loop, in -COUNT/2..COUNT/2.
-const wrap = (value: number) => value - COUNT * Math.round(value / COUNT);
-const mod = (value: number) => ((value % COUNT) + COUNT) % COUNT;
+// Where a slide sits on the loop, in -1..count-1: one slide of room on the left
+// (the dim slide that just left), everything else ahead. It must not be the
+// shortest way round (-count/2..count/2): with few slides that puts the "next"
+// slide, which should peek in at the right edge, behind the leading edge
+// instead (4 slides, two in focus: the slide 2 ahead would wrap to -2). The
+// jump from -1 to count-1 happens off screen, where both ends are invisible.
+const wrap = (value: number, count: number) => value - count * Math.floor((value + 1) / count);
+// Shortest signed distance, in -count/2..count/2: which way a dot should go.
+const nearest = (value: number, count: number) => value - count * Math.round(value / count);
+const modulo = (value: number, count: number) => ((value % count) + count) % count;
 
 // Critically damped (no overshoot), like every other settle on the page. The
 // release velocity is handed to it, so a flick carries straight into the
@@ -89,20 +98,23 @@ type DragState = {
 function Dot({
   pos,
   index,
+  count,
+  caption,
   onSelect,
 }: {
   pos: MotionValue<number>;
   index: number;
+  count: number;
+  caption: string;
   onSelect: (index: number) => void;
 }) {
-  const fill = useTransform(pos, (p) => Math.max(0, 1 - Math.abs(wrap(index - p))));
+  const fill = useTransform(pos, (p) => Math.max(0, 1 - Math.abs(wrap(index - p, count))));
   const scale = useTransform(fill, (f) => 1 + f * 0.4);
-  const item = GALLERY_ITEMS[index];
   return (
     <button
       type="button"
       onClick={() => onSelect(index)}
-      aria-label={`Show slide ${index + 1} of ${COUNT}: ${item.caption}`}
+      aria-label={`Show slide ${index + 1} of ${count}: ${caption}`}
       className="group flex h-6 w-6 touch-manipulation items-center justify-center"
     >
       <motion.span
@@ -120,18 +132,21 @@ function Dot({
 }
 
 function Slide({
+  item,
   index,
+  count,
   pos,
   span,
   inFocus,
 }: {
+  item: GalleryItem;
   index: number;
+  count: number;
   pos: MotionValue<number>;
   span: MotionValue<number>;
   inFocus: boolean;
 }) {
-  const item = GALLERY_ITEMS[index];
-  const distance = useTransform(pos, (p) => wrap(index - p));
+  const distance = useTransform(pos, (p) => wrap(index - p, count));
   const opacity = useTransform([distance, span], ([d, s]: number[]) => focusOf(d, s));
   // Full string, not the x shorthand: stays on the compositor. The translate is
   // in the slide's own width (plus the gap), so it needs no measuring.
@@ -145,7 +160,7 @@ function Slide({
     <motion.figure
       role="group"
       aria-roledescription="slide"
-      aria-label={`${index + 1} of ${COUNT}`}
+      aria-label={`${index + 1} of ${count}`}
       aria-hidden={!inFocus}
       style={{ transform, opacity }}
       className="absolute left-0 top-0 m-0 w-[var(--slide-w)] will-change-transform"
@@ -180,7 +195,26 @@ function Slide({
   );
 }
 
-export function Gallery() {
+/**
+ * The loop slider. With no props it is the group Gallery; a business page
+ * passes its own `items`, `heading`, `description` and `label`. `id` is the
+ * section's anchor (the nav's Gallery link points at it).
+ */
+export function Gallery({
+  items = GALLERY_ITEMS,
+  id = "gallery",
+  heading = DEFAULT_HEADING,
+  description = DEFAULT_DESCRIPTION,
+  label = "Gallery",
+}: {
+  items?: readonly GalleryItem[];
+  id?: string;
+  heading?: readonly GalleryHeadingLine[];
+  description?: string;
+  label?: string;
+}) {
+  const count = items.length;
+  const mod = (value: number) => modulo(value, count);
   const [active, setActive] = useState(0);
   const [wide, setWide] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -221,7 +255,7 @@ export function Gallery() {
   const step = (direction: 1 | -1) => goTo(target.current + direction);
 
   // A dot goes the short way round the loop.
-  const selectDot = (index: number) => goTo(target.current + wrap(index - target.current));
+  const selectDot = (index: number) => goTo(target.current + nearest(index - target.current, count));
 
   // Distance between two neighbouring slides, in px: slide width plus the gap.
   const stepSize = () => {
@@ -315,12 +349,12 @@ export function Gallery() {
   };
 
   const spanNow = wide ? 2 : 1;
-  const current = GALLERY_ITEMS[active];
+  const current = items[active];
 
   return (
     <section
-      id="gallery"
-      aria-labelledby="gallery-heading"
+      id={id}
+      aria-labelledby={`${id}-heading`}
       className="relative bg-verdigris-900 pb-24 lg:pb-36"
     >
       <div className="site-container">
@@ -334,11 +368,11 @@ export function Gallery() {
           />
 
           <h2
-            id="gallery-heading"
+            id={`${id}-heading`}
             className="mt-14 font-display font-extrabold uppercase leading-[0.98] tracking-tight lg:mt-20"
             style={{ fontSize: "clamp(2.25rem, 1.2rem + 3.8vw, 4.25rem)" }}
           >
-            {HEADING_LINES.map((line, index) => (
+            {heading.map((line, index) => (
               <span key={line.text} className="block overflow-hidden pb-1">
                 <span
                   style={slot(index + 1)}
@@ -358,7 +392,7 @@ export function Gallery() {
             style={slot(3)}
             className="about-item mt-8 max-w-[52ch] font-body text-lg leading-relaxed text-paper-100/90 sm:text-xl"
           >
-            A glimpse into our cross-industry footprint, assets, and infrastructure.
+            {description}
           </p>
         </div>
 
@@ -367,7 +401,7 @@ export function Gallery() {
           data-revealed={stageRevealed}
           role="region"
           aria-roledescription="carousel"
-          aria-label="Gallery"
+          aria-label={label}
           onKeyDown={onKeyDown}
           className="mt-14 lg:mt-20"
         >
@@ -392,10 +426,12 @@ export function Gallery() {
                 <div className="mt-5 h-[3.5rem]" />
               </div>
 
-              {GALLERY_ITEMS.map((item, index) => (
+              {items.map((item, index) => (
                 <Slide
                   key={item.caption}
+                  item={item}
                   index={index}
+                  count={count}
                   pos={pos}
                   span={span}
                   inFocus={mod(index - active) < spanNow}
@@ -409,8 +445,15 @@ export function Gallery() {
             className="about-item mt-8 flex items-center justify-between gap-6 lg:mt-10"
           >
             <div role="group" aria-label="Choose a slide" className="-ml-1 flex flex-wrap items-center">
-              {GALLERY_ITEMS.map((item, index) => (
-                <Dot key={item.caption} pos={pos} index={index} onSelect={selectDot} />
+              {items.map((item, index) => (
+                <Dot
+                  key={item.caption}
+                  pos={pos}
+                  index={index}
+                  count={count}
+                  caption={item.caption}
+                  onSelect={selectDot}
+                />
               ))}
             </div>
 
@@ -445,7 +488,7 @@ export function Gallery() {
           </div>
 
           <p className="sr-only" aria-live="polite">
-            {`${current.caption}, slide ${active + 1} of ${COUNT}`}
+            {`${current.caption}, slide ${active + 1} of ${count}`}
           </p>
         </div>
       </div>

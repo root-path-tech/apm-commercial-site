@@ -15,11 +15,11 @@ import { cn } from "@/lib/utils";
 import { CONTACT_LINK, NAV_LINKS } from "@/lib/constants";
 import {
   handleSectionLinkClick,
-  useBodyScrollLock,
+  useBlockScroll,
   useFocusTrap,
   useScrollSpy,
 } from "@/lib/hooks";
-import { engineeredEase, springSettle, springIndicator } from "@/lib/animations";
+import { engineeredEase, springIndicator } from "@/lib/animations";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -30,14 +30,29 @@ const NAV_HREFS: readonly string[] = [...NAV_LINKS.map((link) => link.href), CON
 
 const SCROLL_THRESHOLD = 80;
 
-// Icon swap for the mobile menu button: a short rotate + fade so the
-// hamburger and the X read as one control changing state, not two icons
-// teleporting. Opacity-only under reduced motion (MotionConfig below).
-const iconSwap = {
-  initial: { opacity: 0, transform: "rotate(-80deg) scale(0.7)" },
-  animate: { opacity: 1, transform: "rotate(0deg) scale(1)" },
-  exit: { opacity: 0, transform: "rotate(80deg) scale(0.7)" },
-  transition: { duration: 0.18, ease: engineeredEase },
+// Mobile menu motion. Everything here is opacity + transform with a duration
+// and an ease, so framer hands it to the compositor (WAAPI) and it keeps
+// running even while React and the page's scroll effects are busy. Springs run
+// on the main thread, which is where the open stutter came from. Leaving is
+// quicker than arriving: the user has already decided.
+const menuOverlay = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: { duration: 0.22, ease: engineeredEase } },
+  exit: { opacity: 0, transition: { duration: 0.16, ease: engineeredEase } },
+} as const;
+
+const menuLinks = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.04, delayChildren: 0.04 } },
+} as const;
+
+const menuLink = {
+  hidden: { opacity: 0, transform: "translateY(12px)" },
+  visible: {
+    opacity: 1,
+    transform: "translateY(0px)",
+    transition: { duration: 0.28, ease: engineeredEase },
+  },
 } as const;
 
 export function Navbar() {
@@ -60,7 +75,7 @@ export function Navbar() {
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
-  useBodyScrollLock(menuOpen);
+  useBlockScroll(menuRef, menuOpen);
   useFocusTrap(menuRef, menuOpen, closeMenu);
 
   const mobileLinks = [...NAV_LINKS, CONTACT_LINK] as const;
@@ -168,18 +183,9 @@ export function Navbar() {
               onClick={() => setMenuOpen((open) => !open)}
               className="relative flex h-11 w-11 items-center justify-center text-paper-50"
             >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={menuOpen ? "close" : "open"}
-                  className="flex"
-                  initial={iconSwap.initial}
-                  animate={iconSwap.animate}
-                  exit={iconSwap.exit}
-                  transition={iconSwap.transition}
-                >
-                  {menuOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
-                </motion.span>
-              </AnimatePresence>
+              {/* No icon swap: the open menu is a full-screen layer with its
+                  own close button, so this one is never seen as an X. */}
+              <Menu size={24} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -193,11 +199,11 @@ export function Navbar() {
             role="dialog"
             aria-modal="true"
             aria-label="Mobile navigation"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.24, ease: engineeredEase }}
-            className="fixed inset-0 z-[60] flex flex-col bg-ink-950 lg:hidden"
+            variants={menuOverlay}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="fixed inset-0 z-[60] flex touch-none flex-col overscroll-contain bg-ink-950 lg:hidden"
           >
             <div className="site-container flex h-16 items-center justify-between">
               <ThemeToggle />
@@ -215,24 +221,11 @@ export function Navbar() {
               aria-label="Mobile primary"
               initial="hidden"
               animate="visible"
-              variants={{
-                hidden: {},
-                visible: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } },
-              }}
+              variants={menuLinks}
               className="site-container flex flex-1 flex-col justify-center gap-6 pb-16"
             >
               {mobileLinks.map((link) => (
-                <motion.div
-                  key={link.href}
-                  variants={{
-                    hidden: { opacity: 0, transform: "translateY(16px)" },
-                    visible: {
-                      opacity: 1,
-                      transform: "translateY(0px)",
-                      transition: springSettle,
-                    },
-                  }}
-                >
+                <motion.div key={link.href} variants={menuLink}>
                   <Link
                     href={link.href}
                     onClick={(event) => {

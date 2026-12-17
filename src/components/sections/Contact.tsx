@@ -70,7 +70,8 @@ function Field({
 const INPUT =
   "block w-full appearance-none rounded-none border-0 border-b border-paper-100/40 bg-transparent px-0 py-3 font-body text-lg text-paper-50 placeholder:text-paper-100/60 focus:outline-none [&:-webkit-autofill]:[-webkit-text-fill-color:rgb(var(--paper-50))] [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(var(--ink-950))]";
 
-export function Contact() {
+/** `defaultDivision`: a canonical division name; a business page preselects its own. */
+export function Contact({ defaultDivision = "corporate" }: { defaultDivision?: string }) {
   const [headerRef, headerRevealed] = useRevealOnce<HTMLDivElement>();
   const [detailsRef, detailsRevealed] = useRevealOnce<HTMLDivElement>();
   const [formRef, formRevealed] = useRevealOnce<HTMLDivElement>();
@@ -257,7 +258,7 @@ export function Contact() {
                       id="enquiry-division"
                       name="division"
                       required
-                      defaultValue="corporate"
+                      defaultValue={defaultDivision}
                       className={`${INPUT} cursor-pointer pr-8`}
                     >
                       <option value="corporate" className="bg-ink-950 text-paper-50">

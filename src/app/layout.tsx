@@ -4,7 +4,7 @@ import "@/styles/globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/constants";
 import { DEFAULT_THEME, THEME_INIT_SCRIPT } from "@/lib/theme";
 
-// The brand logo, used as the favicon, share image and structured-data logo.
+// The brand logo, used as the share image and structured-data logo.
 const LOGO_PATH = "/images/apm-logo.png";
 
 // Big Shoulders: a condensed, bold industrial display face (Chicago
@@ -20,7 +20,18 @@ export const metadata: Metadata = {
   title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
-  icons: { icon: LOGO_PATH, apple: LOGO_PATH },
+  // Google's favicon rules: square, a multiple of 48px, one stable URL. The
+  // full logo (with its tagline) is unreadable at that size, so the icons use
+  // the mark only. /favicon.ico (16/32/48) lives in public/.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
+  },
   openGraph: { type: "website", url: SITE_URL, siteName: SITE_NAME, title: SITE_NAME, description: SITE_DESCRIPTION, images: [{ url: LOGO_PATH, width: 1181, height: 1181, alt: "APM Group of Companies" }] },
   twitter: { card: "summary", title: SITE_NAME, description: SITE_DESCRIPTION, images: [LOGO_PATH] },
   robots: { index: true, follow: true },

@@ -34,13 +34,28 @@ export const CONTACT_DETAILS = {
  * source every section reads from.
  */
 export const OPERATING_DIVISIONS = [
-  { name: "APM Wind Energy", tag: "Renewable Power" },
-  { name: "APM Plantation", tag: "Agri Cultivation" },
-  { name: "APM Construction", tag: "Civil Infrastructure" },
-  { name: "APM Real Estate", tag: "Property Development" },
-  { name: "APM Hotels", tag: "Hospitality" },
-  { name: "APM Textiles", tag: "Advanced Spinning" },
-  { name: "APM Steels", tag: "Heavy Metallurgy" },
+  { name: "APM Wind Energy", tag: "Renewable Power", slug: "wind-energy" },
+  { name: "APM Plantation", tag: "Agri Cultivation", slug: "plantation" },
+  { name: "APM Construction", tag: "Civil Infrastructure", slug: "construction" },
+  { name: "APM Real Estate", tag: "Property Development", slug: "real-estate" },
+  { name: "APM Hotels", tag: "Hospitality", slug: "hotels" },
+  { name: "APM Textiles", tag: "Advanced Spinning", slug: "textiles" },
+  { name: "APM Steels", tag: "Heavy Metallurgy", slug: "steels" },
+] as const;
+
+/**
+ * One material per division, in OPERATING_DIVISIONS order: the drafting
+ * convention of its trade (see `.biz-pattern-*` in globals.css). Used by the
+ * Our Business rail and by the business pages.
+ */
+export const BUSINESS_PATTERNS = [
+  "biz-pattern-wind",
+  "biz-pattern-plantation",
+  "biz-pattern-construction",
+  "biz-pattern-estate",
+  "biz-pattern-hotels",
+  "biz-pattern-textiles",
+  "biz-pattern-steels",
 ] as const;
 
 /**

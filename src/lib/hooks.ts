@@ -171,26 +171,29 @@ export function useScrollSpy(hrefs: readonly string[]): string | null {
 }
 
 /**
- * Locks body scroll while `locked` is true. Used for the full-screen mobile
- * navigation overlay so the page behind it cannot scroll.
+ * Stops wheel and touch scrolling from reaching the page behind `ref` while
+ * `active` is true. Used for the full-screen mobile navigation overlay.
+ *
+ * It cancels the input events instead of setting `overflow: hidden` on the
+ * body: that forces a full-page relayout (and resizes the mobile viewport as
+ * the browser chrome reacts) on the exact frame the menu starts animating in,
+ * and again as it fades out, which is the stutter. Cancelling events costs
+ * nothing and never touches layout.
  */
-export function useBodyScrollLock(locked: boolean) {
+export function useBlockScroll(ref: RefObject<HTMLElement | null>, active: boolean) {
   useEffect(() => {
-    if (!locked) return;
+    const el = ref.current;
+    if (!active || !el) return;
 
-    const { style } = document.body;
-    const previousOverflow = style.overflow;
-    const previousPaddingRight = style.paddingRight;
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-
-    style.overflow = "hidden";
-    if (scrollbarWidth > 0) style.paddingRight = `${scrollbarWidth}px`;
-
+    const block = (event: Event) => event.preventDefault();
+    // Non-passive, or preventDefault is ignored.
+    el.addEventListener("wheel", block, { passive: false });
+    el.addEventListener("touchmove", block, { passive: false });
     return () => {
-      style.overflow = previousOverflow;
-      style.paddingRight = previousPaddingRight;
+      el.removeEventListener("wheel", block);
+      el.removeEventListener("touchmove", block);
     };
-  }, [locked]);
+  }, [ref, active]);
 }
 
 const FOCUSABLE_SELECTOR =
@@ -219,7 +222,8 @@ export function useFocusTrap(
       Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
 
     const firstFocusable = getFocusable()[0] ?? container;
-    firstFocusable.focus();
+    // preventScroll: focusing mid-animation must not nudge the page.
+    firstFocusable.focus({ preventScroll: true });
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -248,7 +252,7 @@ export function useFocusTrap(
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      previouslyFocused.current?.focus();
+      previouslyFocused.current?.focus({ preventScroll: true });
     };
   }, [active, containerRef, onClose]);
 }

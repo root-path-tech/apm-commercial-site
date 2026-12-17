@@ -2,10 +2,16 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion, useReducedMotion, useTransform } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
-import { CONTACT_LINK, NAV_LINKS, OPERATING_DIVISIONS } from "@/lib/constants";
-import { handleSectionLinkClick, useRevealOnce, useViewProgress } from "@/lib/hooks";
+import { CONTACT_LINK, NAV_LINKS, OPERATING_DIVISIONS, businessHref } from "@/lib/constants";
+import {
+  handleSectionLinkClick,
+  resolveSectionHref,
+  useRevealOnce,
+  useViewProgress,
+} from "@/lib/hooks";
 import { Logo } from "@/components/ui/Logo";
 
 // Reveal choreography reuses the `.about-*` classes in globals.css; each
@@ -25,6 +31,7 @@ const LINK =
  * it carries `role="contentinfo"` itself.
  */
 export function Footer() {
+  const pathname = usePathname();
   const reduceMotion = useReducedMotion();
   const [topRef, topRevealed] = useRevealOnce<HTMLDivElement>();
   const [legalRef, legalRevealed] = useRevealOnce<HTMLDivElement>("0%");
@@ -66,17 +73,20 @@ export function Footer() {
           >
             <h3 className={LABEL}>Quick Navigation</h3>
             <ul className="mt-5 space-y-1">
-              {[...NAV_LINKS, CONTACT_LINK].map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    onClick={(event) => handleSectionLinkClick(event, link.href)}
-                    className={LINK}
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
+              {[...NAV_LINKS, CONTACT_LINK].map((link) => {
+                const href = resolveSectionHref(pathname, link.href);
+                return (
+                  <li key={link.href}>
+                    <Link
+                      href={href}
+                      onClick={(event) => handleSectionLinkClick(event, href)}
+                      className={LINK}
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </nav>
 
@@ -84,8 +94,10 @@ export function Footer() {
             <h3 className={LABEL}>Operating Divisions</h3>
             <ul className="mt-5 space-y-1">
               {OPERATING_DIVISIONS.map((division) => (
-                <li key={division.name} className="py-1 font-display text-lg font-bold uppercase leading-tight tracking-tight">
-                  {division.name}
+                <li key={division.name}>
+                  <Link href={businessHref(division.slug)} className={LINK}>
+                    {division.name}
+                  </Link>
                 </li>
               ))}
             </ul>

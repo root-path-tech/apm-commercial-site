@@ -554,6 +554,29 @@
       repeating-linear-gradient(45deg, var(--biz-line) 0 1px, transparent 1px 9px);
   }
 
+  /* Business pages. The same materials as the Our Business plates, used as
+     the ground of a tile. `.biz-ink` supplies the two inks the
+     `.biz-pattern-*` rules draw with (on the rail they come from `.biz-plate`);
+     `.biz-texture` lays the pattern under the content and fades it out toward
+     the content's side. A tile or row can brighten it on hover/focus. */
+  .biz-ink {
+    --biz-line: rgb(var(--verdigris-300) / 0.16);
+    --biz-warm: rgb(var(--copper-300) / 0.22);
+  }
+  .biz-texture {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.6;
+    -webkit-mask-image: linear-gradient(to left, #000, transparent 80%);
+    mask-image: linear-gradient(to left, #000, transparent 80%);
+    transition: opacity 300ms var(--ease-out-quart);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .biz-tile:hover .biz-texture { opacity: 1; }
+  }
+  .biz-tile:focus-visible .biz-texture { opacity: 1; }
+
   /* Ticker edges dissolve instead of clipping hard against the viewport. */
   .ticker-mask {
     -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);

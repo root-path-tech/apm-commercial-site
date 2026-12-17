@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type RefObject } from "react";
 import { useMotionValue, useScroll, type MotionValue } from "framer-motion";
+import { BUSINESS_PAGE_ANCHORS } from "@/lib/constants";
 import { DEFAULT_THEME, THEME_STORAGE_KEY, type Theme } from "@/lib/theme";
 
 /**
@@ -54,6 +55,37 @@ export function handleSectionLinkClick(event: MouseEvent<HTMLElement>, href: str
   event.preventDefault();
   window.scrollTo({ top: wrap ? getContactRiseTarget(wrap) : getRiseDistance(), behavior: "smooth" });
   history.replaceState(null, "", href);
+}
+
+/**
+ * Where a nav link should point from the current page. The nav's section links
+ * are bare hashes (`#about`), which only exist on the home page; from a
+ * business page they go back to it (`/#about`), except the anchors that page
+ * has of its own (Gallery and Contact).
+ */
+export function resolveSectionHref(pathname: string, href: string): string {
+  if (!href.startsWith("#") || pathname === "/") return href;
+  if (pathname.startsWith("/business") && BUSINESS_PAGE_ANCHORS.has(href)) return href;
+  return `/${href}`;
+}
+
+/**
+ * Arriving on the home page at an animated section's hash (`/#about`, from a
+ * business page's nav) lands short, for the same reason a native anchor click
+ * does (see `handleSectionLinkClick`): the section is still held back by its
+ * scroll-linked transform. Finish the rise once the page has settled.
+ */
+export function useFinishHashRise(pathname: string) {
+  useEffect(() => {
+    if (pathname !== "/" || !window.location.hash) return;
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (!target || !isStageAnimated(target)) return;
+    const wrap = target.closest("[data-rise-wrap]");
+    const timer = window.setTimeout(() => {
+      window.scrollTo({ top: wrap ? getContactRiseTarget(wrap) : getRiseDistance(), behavior: "auto" });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [pathname]);
 }
 
 /**

@@ -15,7 +15,9 @@ import { cn } from "@/lib/utils";
 import { CONTACT_LINK, NAV_LINKS } from "@/lib/constants";
 import {
   handleSectionLinkClick,
+  resolveSectionHref,
   useBlockScroll,
+  useFinishHashRise,
   useFocusTrap,
   useScrollSpy,
 } from "@/lib/hooks";
@@ -26,7 +28,13 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 // Contact has no text link: it is the CTA button. It is still watched, so the
 // Gallery does not stay marked as current while the Contact panel covers it.
-const NAV_HREFS: readonly string[] = [...NAV_LINKS.map((link) => link.href), CONTACT_LINK.href];
+// `#more-businesses` is a business page's last section; it counts as Our
+// Business (see activeHref), so Gallery does not stay current beneath it.
+const NAV_HREFS: readonly string[] = [
+  ...NAV_LINKS.map((link) => link.href),
+  "#more-businesses",
+  CONTACT_LINK.href,
+];
 
 const SCROLL_THRESHOLD = 80;
 
@@ -78,12 +86,29 @@ export function Navbar() {
   useBlockScroll(menuRef, menuOpen);
   useFocusTrap(menuRef, menuOpen, closeMenu);
 
-  const mobileLinks = [...NAV_LINKS, CONTACT_LINK] as const;
+  useFinishHashRise(pathname);
+
+  // Section links are hashes that live on the home page; from a business page
+  // they point back to it (see resolveSectionHref). Everything below works in
+  // resolved hrefs, so the active link and the underline agree on both pages.
+  const resolve = (href: string) => resolveSectionHref(pathname, href);
+  const navLinks = NAV_LINKS.map((link) => ({ ...link, href: resolve(link.href) }));
+  const contactHref = resolve(CONTACT_LINK.href);
+  const mobileLinks = [...navLinks, { ...CONTACT_LINK, href: contactHref }];
 
   // The section on screen (About, Services, ...); above the first section it
-  // is the hero, so Home.
+  // is the hero, so Home. A business page is a part of Our Business until its
+  // own Gallery or Contact is on screen.
   const sectionHref = useScrollSpy(NAV_HREFS);
-  const activeHref = sectionHref ?? (pathname === "/" ? "/" : null);
+  const activeHref = sectionHref
+    ? sectionHref === "#more-businesses"
+      ? "/#divisions"
+      : resolve(sectionHref)
+    : pathname === "/"
+      ? "/"
+      : pathname.startsWith("/business")
+        ? "/#divisions"
+        : null;
   const underlineHref = pointed ?? activeHref;
 
   // Mouse only: touch fires synthetic enter events on tap and would leave
@@ -124,7 +149,7 @@ export function Navbar() {
             className="hidden items-center gap-5 lg:flex xl:gap-7"
             onPointerLeave={() => setPointed(null)}
           >
-            {NAV_LINKS.map((link) => {
+            {navLinks.map((link) => {
               const isActive = link.href === activeHref;
               const isPointed = link.href === pointed;
               return (
@@ -160,8 +185,8 @@ export function Navbar() {
                 active page; it only follows the text links. */}
             <span className="shrink-0" onPointerEnter={() => setPointed(null)}>
               <Button
-                href={CONTACT_LINK.href}
-                onClick={(event) => handleSectionLinkClick(event, CONTACT_LINK.href)}
+                href={contactHref}
+                onClick={(event) => handleSectionLinkClick(event, contactHref)}
                 variant="outline"
                 size="sm"
               >

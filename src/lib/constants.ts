@@ -58,6 +58,16 @@ export const BUSINESS_PATTERNS = [
   "biz-pattern-steels",
 ] as const;
 
+/** Each business has its own page at `/business/<slug>/`. */
+export const businessHref = (slug: string) => `/business/${slug}/`;
+
+/**
+ * Anchors that exist on a business page as well as on the home page. On a
+ * business page the other nav links (About, Services, ...) point back to the
+ * home page's sections instead.
+ */
+export const BUSINESS_PAGE_ANCHORS: ReadonlySet<string> = new Set(["#gallery", "#contact"]);
+
 /**
  * The six founding-era interests shown in About's "Diversified Operations"
  * strip (DESIGN.md §01 item 3). Deliberately not the 7-item taxonomy above:

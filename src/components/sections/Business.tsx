@@ -11,7 +11,12 @@ import {
 import { useReducedMotion } from "framer-motion";
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { BUSINESS_DETAILS, BUSINESS_PATTERNS, OPERATING_DIVISIONS } from "@/lib/constants";
+import {
+  BUSINESS_DETAILS,
+  BUSINESS_PATTERNS,
+  OPERATING_DIVISIONS,
+  businessHref,
+} from "@/lib/constants";
 import { useRevealOnce } from "@/lib/hooks";
 
 const HEADING_LINES = [
@@ -247,9 +252,8 @@ export function Business() {
                           )}
 
                           <div style={slot(details.products ? 2 : 1)} className="biz-item biz-cta">
-                            {/* TODO: division pages are not built yet, so
-                                this does nothing for now. */}
                             <Button
+                              href={businessHref(division.slug)}
                               variant="outline"
                               size="sm"
                               className="group"
